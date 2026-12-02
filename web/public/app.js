@@ -239,13 +239,26 @@ async function detail(id) {
   }
 }
 
+/* ---------- Android app bridge ---------- */
+// Inside the Android app, recording runs in a native foreground service so it keeps
+// going with the screen off. In a normal browser these helpers are simply unused.
+const cap = window.Capacitor;
+const inAndroidApp = () => cap?.getPlatform?.() === 'android';
+const nativeCall = (method, opts = {}) => {
+  const plugin = cap?.Plugins?.NoteRecorder;
+  if (plugin?.[method]) return plugin[method](opts);
+  if (cap?.nativePromise) return cap.nativePromise('NoteRecorder', method, opts);
+  return Promise.reject(new Error('Recorder not available'));
+};
+let pollTimer;
+
 /* ---------- Record / upload ---------- */
 function pickMime() {
   const options = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'];
   return options.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 }
 
-function newMeeting() {
+async function newMeeting() {
   setChrome({ title: 'New meeting', back: false });
   const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   view.innerHTML = `
@@ -332,6 +345,14 @@ function newMeeting() {
       fileInput.value = '';
     }
   });
+
+  if (inAndroidApp()) {
+    try {
+      const initial = await nativeCall('getState');
+      startNative(initial);
+      return;
+    } catch { /* plugin missing: fall back to the browser recorder below */ }
+  }
 
   if (!canRecord) return;
 
@@ -480,6 +501,69 @@ function newMeeting() {
   }
 
   recBtn.addEventListener('click', () => (recording ? stop() : start()));
+
+  // Android app: the native service does the recording; this screen just shows its state.
+  function startNative(initial) {
+    const pauseIcon = '<rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/>';
+    const playIcon = '<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.5-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z"/>';
+    let state = initial;
+    let finished = false;
+    const setPauseLabel = (label, icon) => {
+      pauseBtn.querySelector('span').textContent = label;
+      pauseBtn.querySelector('svg').innerHTML = icon;
+    };
+
+    const render = (s) => {
+      state = s;
+      const active = s.status === 'recording' || s.status === 'paused';
+      const sec = Math.floor(s.elapsedMs / 1000);
+      timerEl.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      stage.classList.toggle('live', s.status === 'recording');
+      stage.style.setProperty('--level', Number(s.level || 0).toFixed(3));
+      recBtn.classList.toggle('live', active);
+      recBtn.disabled = s.status === 'processing';
+      recBtn.setAttribute('aria-label', active ? 'Stop recording' : 'Start recording');
+      pauseBtn.hidden = !active;
+      setPauseLabel(s.status === 'paused' ? 'Resume' : 'Pause', s.status === 'paused' ? playIcon : pauseIcon);
+      if (s.text) { liveEl.hidden = false; liveEl.textContent = s.text; }
+      if (s.status === 'recording') setStatus('Recording. You can lock the screen or switch apps.');
+      else if (s.status === 'paused') setStatus('Paused. Tap Resume to keep going.');
+      else if (s.status === 'processing') setStatus('Writing notes…');
+      if (finished) return;
+      if (s.status === 'done' && s.meetingId) {
+        finished = true;
+        nativeCall('reset').catch(() => {});
+        location.hash = `#/m/${s.meetingId}`;
+      } else if (s.status === 'error') {
+        finished = true;
+        setStatus(s.error || 'Something went wrong.', true);
+        nativeCall('reset').catch(() => {});
+      }
+    };
+
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try { render(await nativeCall('getState')); } catch { /* keep polling */ }
+    }, 300);
+    render(initial);
+
+    recBtn.addEventListener('click', async () => {
+      try {
+        if (state.status === 'recording' || state.status === 'paused') {
+          await nativeCall('stop');
+        } else {
+          finished = false;
+          liveEl.hidden = true;
+          setStatus('');
+          await nativeCall('start', { apiBase: location.origin, style: styleSel.value });
+        }
+      } catch (e) {
+        setStatus(e.message || 'Could not start recording.', true);
+      }
+    });
+    pauseBtn.addEventListener('click', () =>
+      nativeCall(state.status === 'paused' ? 'resume' : 'pause').catch((e) => setStatus(e.message, true)));
+  }
 }
 
 /* ---------- Settings + theme ---------- */
@@ -514,11 +598,25 @@ function settings() {
         ${opt('system', 'System')}${opt('light', 'Light')}${opt('dark', 'Dark')}
       </div>
     </section>
+    ${inAndroidApp() ? `<section class="group" id="bg">
+      <h3>Background recording</h3>
+      <div class="about"><div><strong>Keep recording with the screen off</strong>
+        <span id="bgtext">Checking battery settings…</span></div></div>
+      <button class="btn block" id="bgbtn" type="button" style="margin-top:10px">Open battery settings</button>
+    </section>` : ''}
     <section class="group">
       <h3>About</h3>
       <div class="about"><i class="mark" aria-hidden="true"></i>
         <div><strong>${BRAND}</strong><span>Record a meeting and get a transcript and notes.</span></div></div>
     </section>`;
+  if (inAndroidApp()) {
+    nativeCall('batteryStatus').then((s) => {
+      document.getElementById('bgtext').textContent = s.unrestricted
+        ? 'Battery use is unrestricted. Recording will not be stopped when the screen turns off.'
+        : 'Set Tiger Note Taker to "Unrestricted" (Samsung: Battery > Background usage limits > Never sleeping apps) so long meetings are not cut off.';
+    }).catch(() => { document.getElementById('bgtext').textContent = 'Battery status is unavailable.'; });
+    document.getElementById('bgbtn').addEventListener('click', () => nativeCall('openBatterySettings').catch(() => {}));
+  }
   view.querySelectorAll('[data-theme]').forEach((b) =>
     b.addEventListener('click', () => {
       applyTheme(b.dataset.theme);
@@ -529,6 +627,7 @@ function settings() {
 
 /* ---------- Router ---------- */
 function router() {
+  clearInterval(pollTimer);
   const hash = location.hash || '#/';
   const detailMatch = hash.match(/^#\/m\/([\w-]+)$/);
   tabs.forEach((a) => {

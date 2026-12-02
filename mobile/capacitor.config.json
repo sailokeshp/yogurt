@@ -1,0 +1,14 @@
+{
+  "appId": "dev.tigernotes.app",
+  "appName": "Tiger Note Taker",
+  "webDir": "www",
+  "server": {
+    "url": "https://yogurt.sailokeshparimi.workers.dev",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0e1424"
+  }
+}
