@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Tiger Note Taker: "Moonlight blue" palette on top of HeroUI's tokens. */
+@layer theme {
+  :root,
+  .light,
+  [data-theme="light"] {
+    --accent: oklch(0.552 0.2469 266.16);
+    --accent-foreground: oklch(1 0 0);
+    --background: oklch(0.985 0.006 268.5);
+    --foreground: oklch(0.2123 0.035 268.52);
+    --muted: oklch(0.5461 0.041 267.92);
+    --border: oklch(0.9281 0.0155 269.98);
+    --separator: oklch(0.9481 0.012 269.98);
+    --surface-secondary: oklch(0.9625 0.009 268.55);
+    --surface-tertiary: oklch(0.9425 0.012 268.55);
+    --radius: 1rem;
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --accent: oklch(0.7641 0.1197 266.3);
+    --accent-foreground: oklch(0.2123 0.035 268.52);
+    --background: oklch(0.1942 0.0338 267.59);
+    --foreground: oklch(0.9796 0.0095 273.36);
+    --surface: oklch(0.2386 0.0422 267.34);
+    --surface-secondary: oklch(0.2778 0.0521 267.56);
+    --surface-tertiary: oklch(0.3127 0.0489 267.49);
+    --overlay: oklch(0.2386 0.0422 267.34);
+    --field-background: oklch(0.2386 0.0422 267.34);
+    --muted: oklch(0.7141 0.0438 270.27);
+    --border: oklch(0.3127 0.0489 267.49);
+    --separator: oklch(0.2778 0.0521 267.56);
+    --default: oklch(0.2778 0.0521 267.56);
+    --segment: oklch(0.3365 0.055 267.5);
+    --segment-foreground: oklch(0.9796 0.0095 273.36);
+    --radius: 1rem;
+  }
+}
+
+html, body, #root { min-height: 100dvh; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The tiger mark is a mask so it follows the theme's accent color. */
+.tiger {
+  display: inline-block;
+  background: currentColor;
+  -webkit-mask: url(/mark.svg) center / contain no-repeat;
+  mask: url(/mark.svg) center / contain no-repeat;
+}
+
+/* Soft gradient wash behind the header area. */
+.wash {
+  background:
+    radial-gradient(60rem 28rem at 50% -8rem, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%);
+}
+
+/* Live microphone level ring behind the record button. */
+.level-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scale(calc(0.62 + var(--level, 0) * 0.38));
+  transition: transform 90ms linear, opacity 300ms;
+}
+.level-ring.on { opacity: 0.16; }
+.level-ring.inner { transform: scale(calc(0.62 + var(--level, 0) * 0.2)); }
+.level-ring.inner.on { opacity: 0.26; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
