@@ -8,6 +8,7 @@ export interface Env {
 
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 const CHUNK_CHARS = 24_000;
+const MAX_ADDED_CHARS = 150_000;
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -97,8 +98,27 @@ function splitTranscript(text: string): string[] {
   return parts;
 }
 
-async function makeNotes(env: Env, transcript: string, style: Style = 'standard'): Promise<string> {
-  const { system, maxTokens } = STYLES[style];
+// Never lose a transcript because the model failed: callers fall back to an empty result.
+async function safe<T>(work: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await work;
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
+    return fallback;
+  }
+}
+
+const FOLLOW_UP =
+  ' This transcript is a follow-up session of an earlier meeting. Cover only what is said in it.';
+
+async function makeNotes(
+  env: Env,
+  transcript: string,
+  style: Style = 'standard',
+  followUp = false,
+): Promise<string> {
+  const { maxTokens } = STYLES[style];
+  const system = STYLES[style].system + (followUp ? FOLLOW_UP : '');
   const parts = splitTranscript(transcript);
   if (parts.length === 1) {
     return chat(env, system, `Transcript:\n\n${parts[0]}`, maxTokens);
@@ -152,15 +172,6 @@ async function createMeeting(request: Request, env: Env): Promise<Response> {
   const transcript = body?.transcript?.trim();
   if (!transcript) return fail(400, 'Transcript is required.');
 
-  // Never lose the transcript: if the model fails, save it anyway and let the user tap Rewrite.
-  const safe = async <T>(work: Promise<T>, fallback: T): Promise<T> => {
-    try {
-      return await work;
-    } catch (err) {
-      console.error(err instanceof Error ? err.message : err);
-      return fallback;
-    }
-  };
   const fallbackTitle = transcript.split(/\s+/).slice(0, 6).join(' ') || 'Untitled meeting';
   const [notes, aiTitle] = await Promise.all([
     safe(makeNotes(env, transcript, asStyle(body?.style)), ''),
@@ -188,22 +199,58 @@ async function route(request: Request, env: Env): Promise<Response> {
     const q = url.searchParams.get('q')?.trim();
     const like = `%${q?.replace(/[%_]/g, '') ?? ''}%`;
     const { results } = await env.DB.prepare(
-      'SELECT id, title, created_at, substr(notes, 1, 160) AS preview FROM meetings ' +
+      'SELECT id, title, created_at, updated_at, substr(notes, 1, 160) AS preview FROM meetings ' +
         'WHERE ?1 = \'%%\' OR title LIKE ?1 OR transcript LIKE ?1 OR notes LIKE ?1 ' +
-        'ORDER BY created_at DESC LIMIT 100',
+        'ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 100',
     )
       .bind(like)
       .all();
     return json(results);
   }
 
-  const action = path.match(/^\/api\/meetings\/([\w-]+)\/(ask|regenerate)$/);
+  const action = path.match(/^\/api\/meetings\/([\w-]+)\/(ask|regenerate|continue)$/);
   if (action && method === 'POST') {
-    const row = await env.DB.prepare('SELECT transcript FROM meetings WHERE id = ?')
+    const row = await env.DB.prepare('SELECT transcript, notes FROM meetings WHERE id = ?')
       .bind(action[1])
-      .first<{ transcript: string }>();
+      .first<{ transcript: string; notes: string }>();
     if (!row) return fail(404, 'Meeting not found.');
-    const body = (await request.json().catch(() => ({}))) as { question?: string; style?: string };
+    const body = (await request.json().catch(() => ({}))) as {
+      question?: string;
+      style?: string;
+      transcript?: string;
+      mode?: string;
+      when?: string;
+    };
+
+    if (action[2] === 'continue') {
+      const added = body.transcript?.trim().slice(0, MAX_ADDED_CHARS);
+      if (!added) return fail(400, 'Transcript is required.');
+      const when = (body.when ?? '').replace(/[\r\n#*]/g, ' ').trim().slice(0, 60) || 'later';
+      const style = asStyle(body.style);
+      const transcript = `${row.transcript}\n\n--- Continued ${when} ---\n\n${added}`;
+
+      let notes = row.notes;
+      let warning: string | undefined;
+      if (body.mode === 'rewrite') {
+        // Rewrite everything from the full transcript.
+        const fresh = await safe(makeNotes(env, transcript, style), '');
+        if (fresh) notes = fresh;
+        else warning = 'The new audio was added, but the notes could not be rewritten. Tap Rewrite to try again.';
+      } else {
+        // Default: keep the earlier notes and add a section for the new session.
+        const update = await safe(makeNotes(env, added, style, true), '');
+        if (update) {
+          const nested = update.replace(/^#{1,2}\s/gm, '### ');
+          notes = `${row.notes.trim()}\n\n## Update: ${when}\n\n${nested}`.trim();
+        } else {
+          warning = 'The new audio was added, but its notes could not be written. Tap Rewrite to try again.';
+        }
+      }
+      await env.DB.prepare('UPDATE meetings SET transcript = ?, notes = ?, updated_at = ? WHERE id = ?')
+        .bind(transcript, notes, Date.now(), action[1])
+        .run();
+      return json({ id: action[1], notes, warning });
+    }
 
     if (action[2] === 'ask') {
       const question = body.question?.trim().slice(0, 500);

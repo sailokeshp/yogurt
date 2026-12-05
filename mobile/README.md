@@ -14,7 +14,7 @@ recording **with the screen off**.
 
 ## Install (Samsung / any Android)
 
-1. Download `releases/tiger-note-taker-1.0.0.apk` to the phone.
+1. Download `releases/tiger-note-taker-1.1.0.apk` to the phone.
 2. Open it and allow "install unknown apps" for your browser/Files app when asked.
 3. If Play Protect warns, choose "Install anyway" (the app is signed with a personal key).
 4. Open the app, tap Record, allow the microphone and notifications.

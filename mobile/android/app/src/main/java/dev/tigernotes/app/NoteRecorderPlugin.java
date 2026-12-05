@@ -53,7 +53,10 @@ public class NoteRecorderPlugin extends Plugin {
         Intent i = new Intent(getContext(), RecorderService.class)
             .setAction(RecorderService.ACTION_START)
             .putExtra("apiBase", apiBase)
-            .putExtra("style", style);
+            .putExtra("style", style)
+            .putExtra("continueId", call.getString("continueId", ""))
+            .putExtra("mode", call.getString("mode", ""))
+            .putExtra("when", call.getString("when", ""));
         try {
             ContextCompat.startForegroundService(getContext(), i);
             call.resolve();

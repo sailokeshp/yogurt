@@ -66,6 +66,7 @@ public class RecorderService extends Service {
         JSONObject o = new JSONObject();
         try {
             long elapsed = elapsedBefore + ("recording".equals(status) ? System.currentTimeMillis() - runStart : 0);
+            o.put("api", 2); // 2 = can continue an existing meeting
             o.put("status", status);
             o.put("elapsedMs", elapsed);
             o.put("level", level);
@@ -91,6 +92,9 @@ public class RecorderService extends Service {
     private PowerManager.WakeLock wakeLock;
     private String apiBase = "";
     private String style = "standard";
+    private String continueId = "";
+    private String continueMode = "append";
+    private String when = "";
 
     private final Runnable rotate = () -> {
         if (!"recording".equals(status)) return;
@@ -130,6 +134,10 @@ public class RecorderService extends Service {
         if ("recording".equals(status) || "paused".equals(status) || "processing".equals(status)) return;
         apiBase = intent.getStringExtra("apiBase") == null ? "" : intent.getStringExtra("apiBase");
         style = intent.getStringExtra("style") == null ? "standard" : intent.getStringExtra("style");
+        continueId = intent.getStringExtra("continueId") == null ? "" : intent.getStringExtra("continueId");
+        String m = intent.getStringExtra("mode");
+        continueMode = "rewrite".equals(m) ? "rewrite" : "append";
+        when = intent.getStringExtra("when") == null ? "" : intent.getStringExtra("when");
         parts.clear();
         status = "idle"; level = 0; text = ""; meetingId = null; error = null;
         failedSegments = 0; elapsedBefore = 0;
@@ -264,8 +272,17 @@ public class RecorderService extends Service {
             JSONObject payload = new JSONObject();
             payload.put("transcript", transcript);
             payload.put("style", style);
-            String body = post("/api/meetings", "application/json", payload.toString().getBytes(StandardCharsets.UTF_8));
-            meetingId = new JSONObject(body).getString("id");
+            if (!continueId.isEmpty()) {
+                // Add this recording to an existing meeting instead of creating a new one.
+                payload.put("mode", continueMode);
+                payload.put("when", when);
+                String body = post("/api/meetings/" + continueId + "/continue", "application/json",
+                        payload.toString().getBytes(StandardCharsets.UTF_8));
+                meetingId = new JSONObject(body).optString("id", continueId);
+            } else {
+                String body = post("/api/meetings", "application/json", payload.toString().getBytes(StandardCharsets.UTF_8));
+                meetingId = new JSONObject(body).getString("id");
+            }
             status = "done";
             main.post(() -> { notifyDone(); shutDown(); });
         } catch (Exception e) {

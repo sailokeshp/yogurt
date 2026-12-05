@@ -82,7 +82,7 @@ async function home() {
             .map(
               (m) => `<li><a class="card" href="#/m/${esc(m.id)}">
                 <h2>${esc(m.title)}</h2>
-                <span class="chip">${fmtDate(m.created_at)}</span>
+                <span class="chip">${fmtDate(m.created_at)}</span>${m.updated_at ? ' <span class="chip alt">Continued ' + fmtDate(m.updated_at) + '</span>' : ''}
                 <p>${esc((m.preview || '').replace(/[#*\-]/g, '').trim())}</p></a></li>`,
             )
             .join('')
@@ -111,6 +111,7 @@ async function detail(id) {
         <span class="chip">${fmtDate(m.created_at)}</span>
         <span class="chip">${words.toLocaleString()} words</span>
         <span class="chip">~${Math.max(1, Math.round(words / 150))} min</span>
+        ${m.updated_at ? `<span class="chip alt">Continued ${fmtDate(m.updated_at)}</span>` : ''}
       </div>
       <div class="seg" role="group" aria-label="View">
         <button type="button" data-v="notes" aria-pressed="true">Notes</button>
@@ -128,6 +129,11 @@ async function detail(id) {
         <button class="btn" id="regen" type="button">Rewrite</button>
       </div>
       <div id="body" class="prose">${renderNotes(m.notes)}</div>
+
+      <a class="btn primary block continue" href="#/m/${esc(m.id)}/add">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Continue this meeting
+      </a>
 
       <section class="group">
         <h3>Ask about this meeting</h3>
@@ -258,11 +264,22 @@ function pickMime() {
   return options.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 }
 
-async function newMeeting() {
-  setChrome({ title: 'New meeting', back: false });
+async function newMeeting(continueId = null) {
+  let continuing = null;
+  if (continueId) {
+    setChrome({ title: 'Continue meeting', back: true });
+    try { continuing = await api(`/api/meetings/${encodeURIComponent(continueId)}`); }
+    catch (e) { view.innerHTML = `<p class="status error">${esc(e.message)}</p>`; return; }
+  } else {
+    setChrome({ title: 'New meeting', back: false });
+  }
   const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   view.innerHTML = `
     <div class="recorder">
+      ${continuing ? `<div class="banner">
+        <strong>${esc(continuing.title)}</strong>
+        <span>Record or upload more. It is added to this meeting, and your earlier transcript and notes are kept.</span>
+      </div>` : ''}
       ${canRecord
         ? `<div id="stage" class="stage"><button id="rec" class="rec-btn" type="button" aria-label="Start recording">
              <svg class="ico-mic" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
@@ -276,6 +293,12 @@ async function newMeeting() {
         : '<p class="status error">Recording isn\'t supported in this browser. Upload a file instead.</p>'}
       <div id="status" class="status"></div>
       <div id="live" class="live-text" hidden></div>
+      ${continuing ? `<label class="field"><span>New notes</span>
+        <select id="mode">
+          <option value="append">Add an update section (keeps earlier notes)</option>
+          <option value="rewrite">Rewrite all notes from everything</option>
+        </select>
+      </label>` : ''}
       <label class="field"><span>Notes style</span>
         <select id="style">
           <option value="standard">Standard: summary, points, actions</option>
@@ -296,6 +319,8 @@ async function newMeeting() {
   const timerEl = document.getElementById('timer');
   const fileInput = document.getElementById('file');
   const styleSel = document.getElementById('style');
+  const modeSel = document.getElementById('mode');
+  const when = () => new Date().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const pauseBtn = document.getElementById('pause');
 
   const setStatus = (msg, isError = false) => {
@@ -323,6 +348,16 @@ async function newMeeting() {
     const transcript = parts.join(' ').trim();
     if (!transcript) { setStatus('No speech was detected.', true); return; }
     setStatus('Writing notes…');
+    if (continuing) {
+      const r = await api(`/api/meetings/${encodeURIComponent(continueId)}/continue`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ transcript, style: styleSel.value, mode: modeSel.value, when: when() }),
+      });
+      if (r.warning) alert(r.warning);
+      location.hash = `#/m/${continueId}`;
+      return;
+    }
     const m = await api('/api/meetings', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -349,8 +384,13 @@ async function newMeeting() {
   if (inAndroidApp()) {
     try {
       const initial = await nativeCall('getState');
-      startNative(initial);
-      return;
+      if (continuing && !(initial.api >= 2)) {
+        // An older app build would save this as a separate meeting, so use the browser recorder instead.
+        setStatus('Update the Android app to continue meetings with the screen off. Keep this screen on while recording.');
+      } else {
+        startNative(initial);
+        return;
+      }
     } catch { /* plugin missing: fall back to the browser recorder below */ }
   }
 
@@ -555,7 +595,13 @@ async function newMeeting() {
           finished = false;
           liveEl.hidden = true;
           setStatus('');
-          await nativeCall('start', { apiBase: location.origin, style: styleSel.value });
+          await nativeCall('start', {
+            apiBase: location.origin,
+            style: styleSel.value,
+            continueId: continueId || '',
+            mode: modeSel ? modeSel.value : '',
+            when: when(),
+          });
         }
       } catch (e) {
         setStatus(e.message || 'Could not start recording.', true);
@@ -630,12 +676,14 @@ function router() {
   clearInterval(pollTimer);
   const hash = location.hash || '#/';
   const detailMatch = hash.match(/^#\/m\/([\w-]+)$/);
+  const addMatch = hash.match(/^#\/m\/([\w-]+)\/add$/);
   tabs.forEach((a) => {
-    const page = hash === '#/new' ? 'new' : hash === '#/settings' ? 'settings' : 'home';
+    const page = hash === '#/new' || addMatch ? 'new' : hash === '#/settings' ? 'settings' : 'home';
     const active = a.dataset.tab === page;
     if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (detailMatch) detail(detailMatch[1]);
+  if (addMatch) newMeeting(addMatch[1]);
+  else if (detailMatch) detail(detailMatch[1]);
   else if (hash === '#/new') newMeeting();
   else if (hash === '#/settings') settings();
   else home();

@@ -408,3 +408,10 @@ select:focus, input[type="text"]:focus { outline: none; border-color: var(--acce
 .qa .q { margin: 0 0 4px; font-weight: 650; color: var(--heading); }
 .qa .a { margin: 0; white-space: pre-wrap; }
 .qa .a.error { color: var(--danger); }
+
+/* ---------- Continue a meeting ---------- */
+.chip.alt { background: color-mix(in srgb, var(--muted) 14%, var(--bg)); color: var(--muted); }
+.btn.continue { margin-top: 24px; text-decoration: none; }
+.banner { width: 100%; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); text-align: left; display: grid; gap: 4px; }
+.banner strong { color: var(--heading); }
+.banner span { color: var(--muted); font-size: .9rem; }
