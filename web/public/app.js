@@ -134,6 +134,10 @@ async function detail(id) {
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         Continue this meeting
       </a>
+      <button class="btn block" id="wa" type="button" style="margin-top:10px">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#25d366" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.5L3 21z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.9.7a3.6 3.6 0 0 1-1.6-1.6l.7-.9-1-2L9 9.5z" fill="#25d366" stroke="none"/></svg>
+        Send to WhatsApp
+      </button>
 
       <section class="group">
         <h3>Ask about this meeting</h3>
@@ -222,6 +226,26 @@ async function detail(id) {
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         }
       } catch { /* user cancelled the share sheet */ }
+    });
+    // WhatsApp: open its share screen with the notes pre-filled; the user picks the chat and sends.
+    const waText = () => {
+      const head = `*${m.title}*\n${fmtDate(m.created_at)}\n\n`;
+      const link = `\n\nFull meeting: ${location.origin}/#/m/${m.id}`;
+      const body = (current === 'transcript' ? m.transcript : m.notes)
+        .replace(/^#{1,6}\s*(.+)$/gm, '*$1*')   // headings -> bold
+        .replace(/\*\*(.+?)\*\*/g, '*$1*')       // **bold** -> *bold*
+        .replace(/^\s*[-*]\s+/gm, '• ')          // bullets
+        .trim();
+      const room = 3500 - head.length - link.length;
+      let out = body;
+      if (out.length > room) {
+        const cut = out.lastIndexOf('\n', room - 2);
+        out = out.slice(0, cut > room / 2 ? cut : room - 1).trimEnd() + '\n…';
+      }
+      return head + out + link;
+    };
+    document.getElementById('wa').addEventListener('click', () => {
+      window.open(`https://wa.me/?text=${encodeURIComponent(waText())}`, '_blank', 'noopener');
     });
     document.getElementById('rename').addEventListener('click', async () => {
       const title = prompt('Meeting title', m.title)?.trim();
