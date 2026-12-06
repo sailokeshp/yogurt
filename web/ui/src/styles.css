@@ -315,8 +315,7 @@ body::after {
 }
 
 /* Segmented level meter. */
-.meter-cell { height: 1.75rem; background: transparent; border-right: 2px solid var(--foreground); }
-.meter-cell:last-child { border-right: 0; }
+.meter-cell { height: 1.75rem; background: var(--background); }
 .meter-cell.on { background: var(--accent); }
 .meter-cell.idle { background: var(--surface-tertiary); }
 

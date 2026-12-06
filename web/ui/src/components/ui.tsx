@@ -40,7 +40,7 @@ export function Meter({ level, state }: { level: number; state: 'idle' | 'live' 
   const cells = 24;
   const lit = state === 'live' ? Math.round(Math.min(1, level * 1.25) * cells) : 0;
   return (
-    <div className="grid grid-cols-[repeat(24,1fr)] border-2 border-foreground" role="img" aria-label={`Input level ${Math.round(level * 100)} percent`}>
+    <div className="grid grid-cols-[repeat(24,1fr)] gap-0.5 border-2 border-foreground bg-foreground" role="img" aria-label={`Input level ${Math.round(level * 100)} percent`}>
       {Array.from({ length: cells }, (_, i) => (
         <span key={i} className={`meter-cell ${i < lit ? 'on' : state === 'paused' ? 'idle' : ''}`} />
       ))}
