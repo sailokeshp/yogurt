@@ -4,7 +4,7 @@
   "description": "Record meetings and get a transcript and notes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f4f0",
-  "theme_color": "#e61919",
+  "background_color": "#faf7f2",
+  "theme_color": "#e8590c",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

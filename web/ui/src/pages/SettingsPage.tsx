@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, ToggleButton, ToggleButtonGroup, toast } from '@heroui/react';
+import { Display, Moon, Sun } from '@gravity-ui/icons';
 import { api } from '../lib/api';
 import { inAndroidApp, nativeCall } from '../lib/native';
 import type { ThemeChoice } from '../lib/theme';
-import { PageHead, SectionHead } from '../components/ui';
+import { AppTile, PageHead, SectionHead } from '../components/ui';
 
 const SPEC: [string, string][] = [
-  ['Version', 'Rev 3.0'],
+  ['Version', '3.1'],
   ['Transcription', 'Whisper large-v3-turbo'],
   ['Notes model', 'Gemma 4 26B-A4B'],
-  ['Host', 'Cloudflare Workers AI'],
-  ['Storage', 'D1 / text only, no audio kept'],
+  ['Hosted on', 'Cloudflare Workers AI'],
+  ['Storage', 'Text only, no audio kept'],
 ];
 
 export function SettingsPage({ theme, setTheme }: { theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
@@ -22,7 +23,7 @@ export function SettingsPage({ theme, setTheme }: { theme: ThemeChoice; setTheme
     if (!android) return;
     nativeCall<{ unrestricted: boolean }>('batteryStatus')
       .then((s) => setBattery(s.unrestricted
-        ? 'Battery use is unrestricted. Capture is not stopped when the screen turns off.'
+        ? 'Battery use is unrestricted. Recording is not stopped when the screen turns off.'
         : 'Set Tiger Note Taker to “Unrestricted” (Samsung: Battery > Background usage limits > Never sleeping apps) so long meetings are not cut off.'))
       .catch(() => setBattery('Battery status is unavailable.'));
   }, [android]);
@@ -43,10 +44,10 @@ export function SettingsPage({ theme, setTheme }: { theme: ThemeChoice; setTheme
 
   return (
     <div className="grid gap-8">
-      <PageHead n="04" label="System" title="System" />
+      <PageHead label="Preferences" title="Settings" />
 
       <section>
-        <SectionHead n="04.1" title="Display" aside={theme === 'system' ? 'follows device' : 'manual'} />
+        <SectionHead title="Appearance" aside={theme === 'system' ? 'Follows your device' : undefined} />
         <ToggleButtonGroup
           fullWidth
           className="mt-3"
@@ -56,57 +57,55 @@ export function SettingsPage({ theme, setTheme }: { theme: ThemeChoice; setTheme
           onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'system' || k === 'light' || k === 'dark') setTheme(k); }}
           aria-label="Theme"
         >
-          <ToggleButton id="system" className="h-12 flex-1">Auto</ToggleButton>
-          <ToggleButton id="light" className="h-12 flex-1">Print</ToggleButton>
-          <ToggleButton id="dark" className="h-12 flex-1">Terminal</ToggleButton>
+          <ToggleButton id="system" className="h-12 flex-1"><Display /> Auto</ToggleButton>
+          <ToggleButton id="light" className="h-12 flex-1"><ToggleButtonGroup.Separator /><Sun /> Light</ToggleButton>
+          <ToggleButton id="dark" className="h-12 flex-1"><ToggleButtonGroup.Separator /><Moon /> Dark</ToggleButton>
         </ToggleButtonGroup>
-        <p className="micro mt-2 text-muted">Print = paper and ink. Terminal = phosphor on black.</p>
       </section>
 
       <section>
-        <SectionHead n="04.2" title="Data" />
+        <SectionHead title="Your data" />
         <Card className="mt-3">
           <Card.Header>
-            <Card.Title className="text-[1.1rem]">Backup everything</Card.Title>
-            <Card.Description>Downloads every meeting, transcript, note, tag and task as one .json file. Nothing leaves your device.</Card.Description>
+            <Card.Title className="text-[1.1rem]">Back up everything</Card.Title>
+            <Card.Description>Downloads every meeting, transcript, note, tag and task as one .json file.</Card.Description>
           </Card.Header>
-          <Card.Footer><Button variant="outline" isDisabled={exporting} onPress={backup}>{exporting ? 'Exporting…' : '↓ Export backup'}</Button></Card.Footer>
+          <Card.Footer><Button variant="secondary" className="rounded-full" isDisabled={exporting} onPress={backup}>{exporting ? 'Exporting…' : 'Export backup'}</Button></Card.Footer>
         </Card>
       </section>
 
       {android && (
         <section>
-          <SectionHead n="04.3" title="Background capture" />
+          <SectionHead title="Background recording" />
           <Card className="mt-3">
             <Card.Header>
               <Card.Title className="text-[1.1rem]">Keep recording with the screen off</Card.Title>
               <Card.Description>{battery}</Card.Description>
             </Card.Header>
-            <Card.Footer><Button variant="outline" onPress={() => nativeCall('openBatterySettings').catch(() => {})}>Open battery settings</Button></Card.Footer>
+            <Card.Footer><Button variant="secondary" className="rounded-full" onPress={() => nativeCall('openBatterySettings').catch(() => {})}>Open battery settings</Button></Card.Footer>
           </Card>
         </section>
       )}
 
       <section>
-        <SectionHead n={android ? '04.4' : '04.3'} title="About" />
-        <div className="blueprint mt-3">
-          <div className="flex items-center gap-4 p-4">
-            <i className="tiger size-14 shrink-0" aria-hidden />
+        <SectionHead title="About" />
+        <Card className="mt-3">
+          <Card.Content className="flex flex-row items-center gap-4">
+            <AppTile size={56} />
             <div>
-              <p className="display display-md">Tiger<sup className="text-[0.55em] align-super">®</sup> Note taker</p>
-              <p className="micro mt-1 text-muted">Record. Transcribe. Decide.</p>
+              <p className="text-lg font-extrabold tracking-tight">Tiger Note Taker</p>
+              <p className="text-sm text-muted">Record. Transcribe. Decide.</p>
             </div>
-          </div>
-          <dl>
+          </Card.Content>
+          <dl className="mt-1 divide-y divide-[var(--line)]">
             {SPEC.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 border-t-2 border-foreground px-4 py-2">
-                <dt className="micro text-muted">{k}</dt>
-                <dd className="micro text-right font-bold">{v}</dd>
+              <div key={k} className="flex justify-between gap-4 py-2.5 text-sm">
+                <dt className="text-muted">{k}</dt>
+                <dd className="text-right font-semibold">{v}</dd>
               </div>
             ))}
           </dl>
-          <div className="px-4 py-3" aria-hidden><div className="barcode" /></div>
-        </div>
+        </Card>
       </section>
     </div>
   );

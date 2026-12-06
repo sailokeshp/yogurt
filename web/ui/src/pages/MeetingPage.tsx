@@ -4,6 +4,7 @@ import {
 } from '@heroui/react';
 import { api, type Meeting, type Style, type TagCount } from '../lib/api';
 import { fmtStamp, fmtTime, minutesFor, whatsappText, wordCount } from '../lib/format';
+import { PaperPlane, ArrowRotateLeft, ArrowUpFromSquare, Comment, Ellipsis, Pencil, Plus, Pin, TrashBin } from '@gravity-ui/icons';
 import { go } from '../lib/route';
 import { Notes } from '../components/Notes';
 import { StylePicker } from '../components/StylePicker';
@@ -20,7 +21,7 @@ function Transcript({ text }: { text: string }) {
     <div className="leading-relaxed">
       {parts.map((p, i) =>
         i % 2
-          ? <p key={i} className="micro my-4 bg-foreground px-2 py-1 font-bold text-background">Continued / {p}</p>
+          ? <p key={i} className="my-4 inline-block rounded-full bg-accent/15 px-3 py-1 text-xs font-bold text-accent">Continued {p}</p>
           : <p key={i} className="whitespace-pre-wrap">{p}</p>,
       )}
     </div>
@@ -49,14 +50,14 @@ export function MeetingPage({ id }: { id: string }) {
     return () => { live = false; };
   }, [id]);
 
-  if (error) return <p className="micro border-2 border-accent p-4 text-accent">[ error ] {error}</p>;
+  if (error) return <p className="rounded-2xl border border-danger/40 bg-danger/10 p-4 text-danger">{error}</p>;
   if (!m) {
     return (
       <div className="grid gap-4">
-        <Skeleton className="h-4 w-1/3" />
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-4 w-1/3 rounded-full" />
+        <Skeleton className="h-16 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-3xl" />
+        <Skeleton className="h-64 w-full rounded-3xl" />
       </div>
     );
   }
@@ -151,34 +152,35 @@ export function MeetingPage({ id }: { id: string }) {
   return (
     <div>
       <div className="print:hidden">
-        <p className="micro mb-2 flex items-center gap-2 text-muted">
-          <span className="bg-foreground px-1.5 py-0.5 text-background">UNIT</span>
-          <span className="num">{m.id.slice(0, 8).toUpperCase()}</span>
-          {m.pinned && <span className="font-bold text-accent">[PIN]</span>}
-          <span className="h-0.5 flex-1 bg-foreground" aria-hidden />
+        <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-muted">
+          {m.pinned && <span className="inline-flex items-center gap-1 text-accent"><Pin className="size-4" /> Pinned</span>}
+          {m.pinned && <span aria-hidden>·</span>}
+          <span>{fmtStamp(m.created_at)}</span>
         </p>
         <h1 className="display display-lg break-words">{m.title}</h1>
 
-        <dl className="blueprint mt-5 grid-cols-2">
-          <Spec k="Recorded" v={<>{fmtStamp(m.created_at)} <span className="text-muted">{fmtTime(m.created_at)}</span></>} />
+        <dl className="mt-5 grid grid-cols-2 gap-3">
+          <Spec k="Recorded" v={<>{fmtStamp(m.created_at)} <span className="font-medium text-muted">{fmtTime(m.created_at)}</span></>} />
           <Spec k="Words" v={words.toLocaleString()} />
           <Spec k="Length" v={`~${minutesFor(words)} min`} />
-          <Spec k="Tasks" v={m.tasks.length ? `${done}/${m.tasks.length} done` : 'none'} accent={m.tasks.length > done} />
+          <Spec k="Tasks" v={m.tasks.length ? `${done} of ${m.tasks.length} done` : 'None'} accent={m.tasks.length > done} />
         </dl>
-        {m.updated_at && <p className="micro mt-2 text-muted">Continued {fmtStamp(m.updated_at)} {fmtTime(m.updated_at)}</p>}
+        {m.updated_at && <p className="mt-2 text-sm text-muted">Continued {fmtStamp(m.updated_at)}, {fmtTime(m.updated_at)}</p>}
 
         <div className="mt-4 flex flex-wrap items-center gap-1.5">
           {m.tags.map((t) => <Chip key={t} size="sm">#{t}</Chip>)}
-          <Button size="sm" variant="outline" onPress={openTags}>{m.tags.length ? 'Edit tags' : '+ Add tags'}</Button>
+          <Button size="sm" variant="secondary" className="rounded-full" onPress={openTags}>{m.tags.length ? 'Edit tags' : '+ Add tags'}</Button>
         </div>
 
-        <div className="blueprint mt-5 grid-cols-2">
-          <div className="col-span-2">
-            <Button variant="primary" size="lg" fullWidth className="border-0" onPress={() => go(`#/m/${m.id}/add`)}>+ Continue this meeting</Button>
-          </div>
-          <Button variant="outline" fullWidth className="h-12 border-0" onPress={whatsapp}>WhatsApp</Button>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <Button size="lg" fullWidth className="col-span-2 rounded-full" onPress={() => go(`#/m/${m.id}/add`)}>
+            <Plus /> Continue this meeting
+          </Button>
+          <Button variant="secondary" fullWidth className="rounded-full" onPress={whatsapp}>
+            <Comment className="text-[#25d366]" /> WhatsApp
+          </Button>
           <Dropdown>
-            <Button variant="outline" fullWidth className="h-12 border-0">Export ▾</Button>
+            <Button variant="secondary" fullWidth className="rounded-full"><ArrowUpFromSquare /> Export</Button>
             <Dropdown.Popover>
               <Dropdown.Menu
                 onAction={(k) => {
@@ -188,16 +190,16 @@ export function MeetingPage({ id }: { id: string }) {
                   else if (k === 'copy-transcript') copy(m.transcript, 'Transcript');
                 }}
               >
-                <Dropdown.Item id="md" textValue="Markdown file"><Label>Markdown file / share</Label></Dropdown.Item>
-                <Dropdown.Item id="print" textValue="Print or PDF"><Label>Print / save as PDF</Label></Dropdown.Item>
+                <Dropdown.Item id="md" textValue="Markdown file"><Label>Markdown file or share</Label></Dropdown.Item>
+                <Dropdown.Item id="print" textValue="Print or PDF"><Label>Print or save as PDF</Label></Dropdown.Item>
                 <Dropdown.Item id="copy-notes" textValue="Copy notes"><Label>Copy notes</Label></Dropdown.Item>
                 <Dropdown.Item id="copy-transcript" textValue="Copy transcript"><Label>Copy transcript</Label></Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown.Popover>
           </Dropdown>
-          <Button variant="outline" fullWidth className="h-12 border-0" onPress={togglePin}>{m.pinned ? 'Unpin' : 'Pin to top'}</Button>
+          <Button variant="secondary" fullWidth className="rounded-full" onPress={togglePin}><Pin /> {m.pinned ? 'Unpin' : 'Pin to top'}</Button>
           <Dropdown>
-            <Button variant="outline" fullWidth className="h-12 border-0">More ▾</Button>
+            <Button variant="secondary" fullWidth className="rounded-full"><Ellipsis /> More</Button>
             <Dropdown.Popover>
               <Dropdown.Menu
                 onAction={(k) => {
@@ -205,8 +207,8 @@ export function MeetingPage({ id }: { id: string }) {
                   else if (k === 'delete') setDeleteOpen(true);
                 }}
               >
-                <Dropdown.Item id="rename" textValue="Rename"><Label>Rename</Label></Dropdown.Item>
-                <Dropdown.Item id="delete" textValue="Delete" variant="danger"><Label>Delete</Label></Dropdown.Item>
+                <Dropdown.Item id="rename" textValue="Rename"><Pencil className="size-4" /><Label>Rename</Label></Dropdown.Item>
+                <Dropdown.Item id="delete" textValue="Delete" variant="danger"><TrashBin className="size-4" /><Label>Delete</Label></Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown.Popover>
           </Dropdown>
@@ -225,8 +227,8 @@ export function MeetingPage({ id }: { id: string }) {
             <Card variant="secondary" className="mb-3">
               <div className="flex items-end gap-3">
                 <StylePicker label="Rewrite notes as" value={style} onChange={setStyle} className="flex-1" />
-                <Button variant="outline" isDisabled={rewriting} onPress={rewrite}>
-                  {rewriting ? <Spinner size="sm" color="current" /> : '↻'} Rewrite
+                <Button variant="secondary" className="rounded-full" isDisabled={rewriting} onPress={rewrite}>
+                  {rewriting ? <Spinner size="sm" color="current" /> : <ArrowRotateLeft />} Rewrite
                 </Button>
               </div>
             </Card>
@@ -240,11 +242,11 @@ export function MeetingPage({ id }: { id: string }) {
           <Tabs.Panel id="tasks" className="pt-4">
             <Card>
               {m.tasks.length === 0 ? (
-                <p className="micro py-4 text-center text-muted">[ no action items in these notes ]</p>
+                <p className="py-4 text-center text-muted">No action items in these notes.</p>
               ) : (
                 <>
                   <ProgressBar value={Math.round((done / m.tasks.length) * 100)} aria-label="Tasks complete" className="mb-2">
-                    <div className="micro mb-1 flex justify-between"><Label>Progress</Label><ProgressBar.Output /></div>
+                    <div className="mb-1.5 flex justify-between text-sm font-semibold"><Label>Progress</Label><ProgressBar.Output /></div>
                     <ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track>
                   </ProgressBar>
                   <ul className="divide-y divide-[var(--line)]">
@@ -257,21 +259,20 @@ export function MeetingPage({ id }: { id: string }) {
         </Tabs>
 
         <section className="mt-9">
-          <SectionHead n="Q" title="Ask about this meeting" />
+          <SectionHead title="Ask about this meeting" />
           <form onSubmit={ask} className="mt-3 flex items-stretch gap-2">
-            <span className="flex items-center font-bold text-accent" aria-hidden>&gt;</span>
             <TextField className="flex-1" value={question} onChange={setQuestion} aria-label="Question" fullWidth>
               <Input placeholder="What did we decide?" maxLength={500} />
             </TextField>
-            <Button type="submit" variant="primary" isDisabled={!question.trim()}>Ask</Button>
+            <Button type="submit" className="rounded-full" isDisabled={!question.trim()}><PaperPlane /> Ask</Button>
           </form>
           <div className="mt-3 grid gap-3">
             {qa.map((x, i) => (
               <Card key={`${x.q}-${i}`} variant="secondary">
-                <p className="micro font-bold">&gt; {x.q}</p>
+                <p className="font-bold">{x.q}</p>
                 {x.a === null
-                  ? <p className="micro flex items-center gap-2 text-muted"><Spinner size="sm" /> Processing…</p>
-                  : <p className={`whitespace-pre-wrap ${x.failed ? 'text-accent' : ''}`}>{x.a}</p>}
+                  ? <p className="flex items-center gap-2 text-muted"><Spinner size="sm" /> Thinking…</p>
+                  : <p className={`whitespace-pre-wrap ${x.failed ? 'text-danger' : ''}`}>{x.a}</p>}
               </Card>
             ))}
           </div>
@@ -281,16 +282,16 @@ export function MeetingPage({ id }: { id: string }) {
       {/* What gets printed or saved as PDF: the whole meeting, no controls. */}
       <article className="hidden print:block">
         <h1 className="display text-4xl">{m.title}</h1>
-        <p className="micro mt-1">{when} · {words.toLocaleString()} words</p>
+        <p className="mt-1 text-sm">{when} · {words.toLocaleString()} words</p>
         <hr className="my-4 border-black" />
         <Notes text={m.notes} />
         {m.tasks.length > 0 && (
           <>
-            <h2 className="micro mt-6 border-t-2 border-black pt-2 font-bold">Action items</h2>
+            <h2 className="mt-6 border-t border-black pt-2 font-bold">Action items</h2>
             <ul className="mt-2">{m.tasks.map((t) => <li key={t.text}>[{t.done ? 'x' : ' '}] {t.text}</li>)}</ul>
           </>
         )}
-        <h2 className="micro mt-6 border-t-2 border-black pt-2 font-bold">Transcript</h2>
+        <h2 className="mt-6 border-t border-black pt-2 font-bold">Transcript</h2>
         <Transcript text={m.transcript} />
       </article>
 
@@ -298,13 +299,13 @@ export function MeetingPage({ id }: { id: string }) {
         <Modal.Container>
           <Modal.Dialog className="sm:max-w-[420px]">
             <Modal.CloseTrigger />
-            <Modal.Header><Modal.Heading>Rename</Modal.Heading></Modal.Header>
+            <Modal.Header><Modal.Heading>Rename meeting</Modal.Heading></Modal.Header>
             <Modal.Body>
               <TextField value={draftTitle} onChange={setDraftTitle} aria-label="Meeting title" fullWidth autoFocus><Input maxLength={80} /></TextField>
             </Modal.Body>
             <Modal.Footer>
-              <Button slot="close" variant="outline">Cancel</Button>
-              <Button variant="primary" onPress={saveTitle}>Save</Button>
+              <Button slot="close" variant="tertiary">Cancel</Button>
+              <Button onPress={saveTitle}>Save</Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>
@@ -316,12 +317,12 @@ export function MeetingPage({ id }: { id: string }) {
             <Modal.CloseTrigger />
             <Modal.Header><Modal.Heading>Tags</Modal.Heading></Modal.Header>
             <Modal.Body className="grid gap-3">
-              <p className="micro text-muted">Separate with commas. Up to 8 tags, letters, numbers and dashes.</p>
+              <p className="text-sm text-muted">Separate with commas. Up to 8 tags, using letters, numbers and dashes.</p>
               <TextField value={draftTags} onChange={setDraftTags} aria-label="Tags" fullWidth autoFocus><Input placeholder="work, launch, finance" /></TextField>
               {known.length > 0 && (
                 <div className="flex flex-wrap gap-1.5" aria-label="Existing tags">
                   {known.map((t) => (
-                    <Button key={t.tag} size="sm" variant="outline" onPress={() => setDraftTags((d) => (d.split(',').map((x) => x.trim()).includes(t.tag) ? d : d.trim() ? `${d.trim().replace(/,$/, '')}, ${t.tag}` : t.tag))}>
+                    <Button key={t.tag} size="sm" variant="secondary" className="rounded-full" onPress={() => setDraftTags((d) => (d.split(',').map((x) => x.trim()).includes(t.tag) ? d : d.trim() ? `${d.trim().replace(/,$/, '')}, ${t.tag}` : t.tag))}>
                       +#{t.tag}
                     </Button>
                   ))}
@@ -329,8 +330,8 @@ export function MeetingPage({ id }: { id: string }) {
               )}
             </Modal.Body>
             <Modal.Footer>
-              <Button slot="close" variant="outline">Cancel</Button>
-              <Button variant="primary" onPress={saveTags}>Save</Button>
+              <Button slot="close" variant="tertiary">Cancel</Button>
+              <Button onPress={saveTags}>Save</Button>
             </Modal.Footer>
           </Modal.Dialog>
         </Modal.Container>
@@ -346,7 +347,7 @@ export function MeetingPage({ id }: { id: string }) {
             </AlertDialog.Header>
             <AlertDialog.Body><p>“{m.title}” and its transcript, notes and tasks are removed permanently.</p></AlertDialog.Body>
             <AlertDialog.Footer>
-              <Button slot="close" variant="outline">Cancel</Button>
+              <Button slot="close" variant="tertiary">Cancel</Button>
               <Button slot="close" variant="danger" onPress={remove}>Delete</Button>
             </AlertDialog.Footer>
           </AlertDialog.Dialog>

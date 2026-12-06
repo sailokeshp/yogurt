@@ -8,7 +8,7 @@ export function TaskRow({ task, onToggle }: { task: Task; onToggle: (done: boole
         <Checkbox.Control className="mt-0.5 shrink-0">
           <Checkbox.Indicator />
         </Checkbox.Control>
-        <span className={task.done ? 'text-muted line-through decoration-2' : ''}>{task.text}</span>
+        <span className={task.done ? 'text-muted line-through' : ''}>{task.text}</span>
       </Checkbox.Content>
     </Checkbox>
   );

@@ -1,100 +1,88 @@
 @import "tailwindcss";
 @import "@heroui/styles";
-@import "@fontsource/archivo-black/latin-400.css";
-@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/plus-jakarta-sans/latin-500.css";
+@import "@fontsource/plus-jakarta-sans/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-700.css";
+@import "@fontsource/plus-jakarta-sans/latin-800.css";
 @import "@fontsource/jetbrains-mono/latin-500.css";
 @import "@fontsource/jetbrains-mono/latin-700.css";
 
 @theme {
-  --font-display: "Archivo Black", "Arial Black", Impact, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /*
-  Tiger Note Taker: industrial brutalism.
-  Light theme  = "Print": matte paper, carbon ink, one hazard red.
-  Dark theme   = "Terminal": deactivated CRT, white phosphor, the same red.
-  The two are never mixed on one screen.
+  Tiger Note Taker: soft modern.
+  Warm paper and ink with one tiger-orange accent. Round, roomy, calm.
 */
 @layer theme {
   :root,
   .light,
   [data-theme="light"] {
-    --background: #f4f4f0;
-    --foreground: #0a0a0a;
-    --surface: #f4f4f0;
-    --surface-foreground: #0a0a0a;
-    --surface-secondary: #eae8e3;
-    --surface-secondary-foreground: #0a0a0a;
-    --surface-tertiary: #dedcd5;
-    --overlay: #f4f4f0;
-    --overlay-foreground: #0a0a0a;
-    --field-background: #f4f4f0;
-    --field-foreground: #0a0a0a;
-    --field-placeholder: #6b6963;
-    --muted: #5b5953;
-    --default: #eae8e3;
-    --default-foreground: #0a0a0a;
-    --accent: #e61919;
+    --background: #faf7f2;
+    --foreground: #1b1713;
+    --surface: #ffffff;
+    --surface-foreground: #1b1713;
+    --surface-secondary: #f3eee6;
+    --surface-secondary-foreground: #1b1713;
+    --surface-tertiary: #eae3d8;
+    --overlay: #ffffff;
+    --overlay-foreground: #1b1713;
+    --field-background: #ffffff;
+    --field-foreground: #1b1713;
+    --field-placeholder: #8b8377;
+    --muted: #6f675c;
+    --default: #f3eee6;
+    --default-foreground: #1b1713;
+    --accent: #e8590c;
     --accent-foreground: #ffffff;
-    --danger: #e61919;
+    --danger: #d92d20;
     --danger-foreground: #ffffff;
-    --success: #0a0a0a;
-    --success-foreground: #f4f4f0;
-    --warning: #e61919;
-    --warning-foreground: #ffffff;
-    --border: #0a0a0a;
-    --separator: #0a0a0a;
-    --focus: #e61919;
-    --segment: #0a0a0a;
-    --segment-foreground: #f4f4f0;
-    --line: color-mix(in srgb, #0a0a0a 22%, transparent);
-    --backdrop: rgba(10, 10, 10, 0.55);
+    --border: #e6dfd3;
+    --separator: #ece5d9;
+    --focus: #e8590c;
+    --segment: #ffffff;
+    --segment-foreground: #1b1713;
+    --line: #ece5d9;
+    --glow: rgba(232, 89, 12, 0.28);
+    --backdrop: rgba(27, 23, 19, 0.45);
   }
 
   .dark,
   [data-theme="dark"] {
-    --background: #0a0a0a;
-    --foreground: #eaeaea;
-    --surface: #0a0a0a;
-    --surface-foreground: #eaeaea;
-    --surface-secondary: #141414;
-    --surface-secondary-foreground: #eaeaea;
-    --surface-tertiary: #1d1d1d;
-    --overlay: #0a0a0a;
-    --overlay-foreground: #eaeaea;
-    --field-background: #0a0a0a;
-    --field-foreground: #eaeaea;
-    --field-placeholder: #7d7d78;
-    --muted: #8f8f8a;
-    --default: #1d1d1d;
-    --default-foreground: #eaeaea;
-    --accent: #ff2a2a;
-    --accent-foreground: #0a0a0a;
-    --danger: #ff2a2a;
-    --danger-foreground: #0a0a0a;
-    --success: #eaeaea;
-    --success-foreground: #0a0a0a;
-    --warning: #ff2a2a;
-    --warning-foreground: #0a0a0a;
-    --border: #eaeaea;
-    --separator: #eaeaea;
-    --focus: #ff2a2a;
-    --segment: #eaeaea;
-    --segment-foreground: #0a0a0a;
-    --line: color-mix(in srgb, #eaeaea 20%, transparent);
-    --backdrop: rgba(0, 0, 0, 0.7);
+    --background: #12100e;
+    --foreground: #f5efe6;
+    --surface: #1c1916;
+    --surface-foreground: #f5efe6;
+    --surface-secondary: #25211d;
+    --surface-secondary-foreground: #f5efe6;
+    --surface-tertiary: #2f2a25;
+    --overlay: #1c1916;
+    --overlay-foreground: #f5efe6;
+    --field-background: #1c1916;
+    --field-foreground: #f5efe6;
+    --field-placeholder: #7d756a;
+    --muted: #a39a8d;
+    --default: #25211d;
+    --default-foreground: #f5efe6;
+    --accent: #ff8a3d;
+    --accent-foreground: #1b0f05;
+    --danger: #ff6b5e;
+    --danger-foreground: #1b0f05;
+    --border: #34302a;
+    --separator: #2b2723;
+    --focus: #ff8a3d;
+    --segment: #3a342d;
+    --segment-foreground: #f5efe6;
+    --line: #2b2723;
+    --glow: rgba(255, 138, 61, 0.3);
+    --backdrop: rgba(0, 0, 0, 0.6);
   }
 
   :root {
-    --radius: 0px;
-    --field-radius: 0px;
-    --border-width: 2px;
-    --field-border-width: 2px;
-    --field-border: var(--foreground);
-    --surface-shadow: none;
-    --overlay-shadow: none;
-    --field-shadow: none;
+    --radius: 1rem;
+    --field-radius: 1rem;
   }
 }
 
@@ -102,8 +90,8 @@
   html { scroll-behavior: smooth; }
 
   body {
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
     line-height: 1.6;
     background: var(--background);
     color: var(--foreground);
@@ -112,212 +100,76 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Absolute rejection of rounded corners. */
-  *, *::before, *::after { border-radius: 0 !important; }
-
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-
   ::selection { background: var(--accent); color: var(--accent-foreground); }
 }
 
 @layer components {
-  /* ---- type roles ---- */
-  .display {
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: -0.045em;
-    line-height: 0.9;
-    font-weight: 400;
-  }
-  .display-xl { font-size: clamp(3rem, 15vw, 6.5rem); }
-  .display-lg { font-size: clamp(2rem, 9.5vw, 3.75rem); }
-  .display-md { font-size: clamp(1.15rem, 5vw, 1.5rem); letter-spacing: -0.03em; }
+  /* Type roles. */
+  .display { font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+  .display-xl { font-size: clamp(2.6rem, 11vw, 4rem); }
+  .display-lg { font-size: clamp(1.9rem, 8vw, 2.9rem); }
+  .display-md { font-size: 1.1rem; letter-spacing: -0.02em; line-height: 1.1; }
 
-  .micro {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1.3;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-  }
+  .eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--font-mono); }
 
-  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+  /* Buttons and controls: confident weight, soft pill shape. */
+  .button { font-weight: 650; letter-spacing: -0.005em; }
+  .button.button--primary { box-shadow: 0 8px 22px -10px var(--glow); }
+  .toggle-button { font-weight: 650; }
+  .tabs__tab { font-weight: 650; }
 
-  /* ---- blueprint grid: 2px lines made from gaps over an ink background ---- */
-  .blueprint {
-    display: grid;
-    gap: 2px;
-    background: var(--foreground);
-    border: 2px solid var(--foreground);
-  }
-  .blueprint > * { background: var(--background); min-width: 0; }
+  .card { border: 1px solid var(--border); }
+  .alert { border: 1px solid var(--border); }
+  .select__popover, .dropdown__popover, .popover, .modal__dialog, .alert-dialog__dialog { border: 1px solid var(--border); }
+  .modal__heading, .alert-dialog__heading, .card__title { font-weight: 800; letter-spacing: -0.02em; }
 
-  .rule { border-top: 2px solid var(--foreground); }
-  .hairline { border-top: 1px solid var(--line); }
+  .input, .search-field__input, .select__trigger { font-size: 0.95rem; }
 
-  /* ---- buttons ---- */
-  .button {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    height: 2.75rem;
-    border: 2px solid var(--foreground);
-    transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
-  }
-  .button.button--lg { height: 3.5rem; }
-  .button.button--sm { height: 2.25rem; font-size: 0.6875rem; }
+  .chip { font-weight: 650; }
 
-  .button.button--primary {
-    --button-bg: var(--accent);
-    --button-bg-hover: var(--foreground);
-    --button-bg-pressed: var(--foreground);
-    --button-fg: var(--accent-foreground);
-    border-color: var(--accent);
-  }
-  .button.button--primary:hover { color: var(--background); border-color: var(--foreground); }
-
-  .button.button--secondary,
-  .button.button--tertiary,
-  .button.button--outline {
-    --button-bg: transparent;
-    --button-bg-hover: var(--foreground);
-    --button-bg-pressed: var(--foreground);
-    --button-fg: var(--foreground);
-  }
-  .button.button--secondary:hover,
-  .button.button--tertiary:hover,
-  .button.button--outline:hover { color: var(--background); }
-
-  .button.button--ghost {
-    --button-bg: transparent;
-    --button-bg-hover: var(--surface-secondary);
-    --button-fg: var(--foreground);
-    border-color: transparent;
-  }
-
-  .button.button--danger,
-  .button.button--danger-soft {
-    --button-bg: transparent;
-    --button-bg-hover: var(--accent);
-    --button-fg: var(--accent);
-    border-color: var(--accent);
-  }
-  .button.button--danger:hover,
-  .button.button--danger-soft:hover { color: var(--accent-foreground); }
-
-  .toggle-button {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 2px solid var(--foreground);
-  }
-  .toggle-button[data-selected="true"] { background: var(--foreground); color: var(--background); }
-
-  /* ---- surfaces ---- */
-  .card {
-    border: 2px solid var(--foreground);
-    background: var(--surface);
-    padding: 1rem;
-    gap: 0.5rem;
-  }
-  .card.card--secondary { background: var(--surface-secondary); }
-  .card__title { font-family: var(--font-display); text-transform: uppercase; letter-spacing: -0.03em; line-height: 1; }
-
-  .chip {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-weight: 500;
-    border: 1px solid currentColor;
-    background: transparent;
-    color: var(--foreground);
-    height: 1.4rem;
-  }
-  .chip.chip--accent { color: var(--accent); }
-
-  .alert { border: 2px solid var(--foreground); background: var(--surface-secondary); }
-  .alert--danger { border-color: var(--accent); }
-  .alert__title { font-family: var(--font-display); text-transform: uppercase; letter-spacing: -0.02em; }
-
-  /* ---- tabs ---- */
-  .tabs__list { border: 2px solid var(--foreground); background: transparent; padding: 0; gap: 0; }
-  .tabs__tab {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    height: 2.75rem;
-  }
-  .tabs__tab[aria-selected="true"] { color: var(--background); }
-  .tabs__indicator { background: var(--foreground); box-shadow: none; }
-
-  /* ---- fields ---- */
-  .input, .search-field__input, .select__trigger {
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
-    border: 2px solid var(--foreground);
-    background: var(--field-background);
-  }
-  .search-field__group { border: 2px solid var(--foreground); background: var(--field-background); }
-  .search-field__group .search-field__input { border: 0; }
-
-  /* ---- overlays ---- */
-  .select__popover, .dropdown__popover, .popover { border: 2px solid var(--foreground); background: var(--overlay); }
-  .modal__dialog, .alert-dialog__dialog { border: 2px solid var(--foreground); background: var(--overlay); }
-  .modal__heading, .alert-dialog__heading { font-family: var(--font-display); text-transform: uppercase; letter-spacing: -0.03em; }
-  .toast { border: 2px solid var(--foreground); background: var(--overlay); font-family: var(--font-mono); }
-
-  .checkbox__control { border: 2px solid var(--foreground); background: var(--field-background); }
-  .checkbox[data-selected="true"] .checkbox__control { background: var(--foreground); color: var(--background); }
-
-  .progress-bar__track { border: 2px solid var(--foreground); background: transparent; height: 0.75rem; }
-  .progress-bar__fill { background: var(--accent); }
+  /* Checkboxes need a visible edge on cards in both themes. */
+  .checkbox__control { border: 2px solid var(--muted); background: transparent; }
+  .checkbox[data-selected="true"] .checkbox__control { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); }
 }
 
-/* Mechanical noise over everything, and CRT scanlines in Terminal. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 90;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-.dark body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 89;
-  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.07) 2px, rgba(0, 0, 0, 0.07) 4px);
-}
-.dark body::after { opacity: 0.06; mix-blend-mode: screen; }
-
-/* The tiger mark is a mask so it follows the current ink color. */
-.tiger {
+/* The mark is a mask so it follows the current text color. */
+.mark {
   display: inline-block;
   background: currentColor;
   -webkit-mask: url(/mark.svg) center / contain no-repeat;
   mask: url(/mark.svg) center / contain no-repeat;
 }
 
-/* Barcode strip: vertical bars of varying weight. */
-.barcode {
-  height: 2.25rem;
-  background: repeating-linear-gradient(90deg, var(--foreground) 0 2px, transparent 2px 5px, var(--foreground) 5px 6px, transparent 6px 9px, var(--foreground) 9px 12px, transparent 12px 14px);
+/* App-icon tile: the mark on a tiger-orange squircle. */
+.app-tile {
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(145deg, #ff8a3d, #e8590c);
+  color: #fff;
+  box-shadow: 0 6px 16px -8px var(--glow);
 }
 
-/* Segmented level meter. */
-.meter-cell { height: 1.75rem; background: var(--background); }
-.meter-cell.on { background: var(--accent); }
-.meter-cell.idle { background: var(--surface-tertiary); }
+/* Soft glowing rings behind the record button, driven by mic level. */
+.level-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scale(calc(0.62 + var(--level, 0) * 0.38));
+  transition: transform 90ms linear, opacity 300ms;
+}
+.level-ring.on { opacity: 0.14; }
+.level-ring.inner { transform: scale(calc(0.62 + var(--level, 0) * 0.2)); }
+.level-ring.inner.on { opacity: 0.24; }
+
+/* A soft wash behind the top of every page. */
+.wash {
+  background: radial-gradient(60rem 24rem at 50% -10rem, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%);
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -326,5 +178,4 @@ body::after {
 
 @media print {
   body { background: #fff !important; color: #000 !important; font-size: 11pt; }
-  body::before, body::after { display: none !important; }
 }

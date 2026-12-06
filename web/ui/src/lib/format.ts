@@ -25,12 +25,12 @@ export function whatsappText(title: string, when: string, body: string, link: st
   return head + out + tail;
 }
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** 06 DEC 2026 */
+/** 6 Dec 2026 */
 export const fmtStamp = (ms: number) => {
   const d = new Date(ms);
-  return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 
 /** 14:07 */
@@ -49,9 +49,9 @@ export function groupLabel(ms: number): string {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const day = 86_400_000;
-  if (ms >= today) return 'TODAY';
-  if (ms >= today - day) return 'YESTERDAY';
-  if (ms >= today - 6 * day) return 'THIS WEEK';
-  if (ms >= today - 30 * day) return 'THIS MONTH';
-  return 'EARLIER';
+  if (ms >= today) return 'Today';
+  if (ms >= today - day) return 'Yesterday';
+  if (ms >= today - 6 * day) return 'This week';
+  if (ms >= today - 30 * day) return 'This month';
+  return 'Earlier';
 }
