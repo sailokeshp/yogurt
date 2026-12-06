@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage';
 import { RecordPage } from './pages/RecordPage';
 import { MeetingPage } from './pages/MeetingPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TasksPage } from './pages/TasksPage';
 
 export default function App() {
   const route = useRoute();
@@ -35,6 +36,7 @@ export default function App() {
         {route.name === 'new' && <RecordPage />}
         {route.name === 'add' && <RecordPage key={route.id} continueId={route.id} />}
         {route.name === 'meeting' && <MeetingPage id={route.id} />}
+        {route.name === 'tasks' && <TasksPage />}
         {route.name === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       </Shell>
     </>

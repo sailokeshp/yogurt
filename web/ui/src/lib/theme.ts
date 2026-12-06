@@ -18,7 +18,7 @@ export function applyTheme(choice: ThemeChoice) {
   root.classList.remove('light', 'dark');
   root.classList.add(dark ? 'dark' : 'light');
   root.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e1424' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a0a' : '#f4f4f0');
 }
 
 export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {

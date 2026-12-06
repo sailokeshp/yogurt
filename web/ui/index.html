@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#f4f4f0">
+  <meta name="description" content="Record meetings and get a transcript, notes and action items. Private, on your own Cloudflare account.">
+  <meta property="og:title" content="Tiger Note Taker">
+  <meta property="og:description" content="Record meetings and get a transcript, notes and action items.">
+  <meta property="og:type" content="website">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Tiger Notes">
@@ -20,7 +24,7 @@
         var r = document.documentElement;
         r.classList.add(dark ? 'dark' : 'light');
         r.dataset.theme = dark ? 'dark' : 'light';
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0e1424' : '#ffffff');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0a0a0a' : '#f4f4f0');
       } catch (e) {}
     })();
   </script>

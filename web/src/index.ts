@@ -187,6 +187,52 @@ async function createMeeting(request: Request, env: Env): Promise<Response> {
   return json(meeting, 201);
 }
 
+// ---------- tags and action items ----------
+
+export function extractTasks(notes: string): string[] {
+  const out: string[] = [];
+  let inSection = false;
+  for (const raw of notes.split('\n')) {
+    const line = raw.trim();
+    if (/^#{1,6}\s/.test(line)) { inSection = /^#{1,6}\s*action items\b/i.test(line); continue; }
+    if (!inSection) continue;
+    const bullet = line.match(/^[-*]\s+(.*)/);
+    const text = bullet?.[1].replace(/\*\*/g, '').trim();
+    if (text && !out.includes(text)) out.push(text);
+  }
+  return out;
+}
+
+const parseDone = (json: string): string[] => {
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch { return []; }
+};
+
+const tasksFor = (notes: string, doneJson: string) => {
+  const done = parseDone(doneJson);
+  return extractTasks(notes).map((text) => ({ text, done: done.includes(text) }));
+};
+
+export function cleanTags(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
+  const out: string[] = [];
+  for (const item of list) {
+    const tag = String(item).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+    if (tag && !out.includes(tag)) out.push(tag);
+    if (out.length === 8) break;
+  }
+  return out;
+}
+
+const splitTags = (tags: string) => (tags ? tags.split(',') : []);
+
+interface Row {
+  id: string; title: string; transcript: string; notes: string;
+  created_at: number; updated_at: number | null; pinned: number; tags: string; done: string;
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -198,29 +244,93 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path === '/api/meetings' && method === 'GET') {
     const q = url.searchParams.get('q')?.trim();
     const like = `%${q?.replace(/[%_]/g, '') ?? ''}%`;
+    const tag = cleanTags(url.searchParams.get('tag') ?? '')[0] ?? '';
     const { results } = await env.DB.prepare(
-      'SELECT id, title, created_at, updated_at, substr(notes, 1, 160) AS preview FROM meetings ' +
-        'WHERE ?1 = \'%%\' OR title LIKE ?1 OR transcript LIKE ?1 OR notes LIKE ?1 ' +
-        'ORDER BY COALESCE(updated_at, created_at) DESC LIMIT 100',
+      'SELECT id, title, created_at, updated_at, pinned, tags, notes, done, substr(notes, 1, 160) AS preview, ' +
+        '(LENGTH(TRIM(transcript)) - LENGTH(REPLACE(TRIM(transcript), \' \', \'\')) + 1) AS words FROM meetings ' +
+        'WHERE (?1 = \'%%\' OR title LIKE ?1 OR transcript LIKE ?1 OR notes LIKE ?1 OR tags LIKE ?1) ' +
+        'AND (?2 = \'\' OR (\',\' || tags || \',\') LIKE \'%,\' || ?2 || \',%\') ' +
+        'ORDER BY pinned DESC, COALESCE(updated_at, created_at) DESC LIMIT 200',
     )
-      .bind(like)
-      .all();
-    return json(results);
+      .bind(like, tag)
+      .all<Row & { preview: string; words: number }>();
+    return json(
+      results.map((r) => {
+        const tasks = tasksFor(r.notes, r.done);
+        return {
+          id: r.id, title: r.title, created_at: r.created_at, updated_at: r.updated_at,
+          pinned: !!r.pinned, tags: splitTags(r.tags), preview: r.preview, words: r.words,
+          tasks_total: tasks.length, tasks_open: tasks.filter((t) => !t.done).length,
+        };
+      }),
+    );
   }
 
-  const action = path.match(/^\/api\/meetings\/([\w-]+)\/(ask|regenerate|continue)$/);
+  if (path === '/api/tags' && method === 'GET') {
+    const { results } = await env.DB.prepare("SELECT tags FROM meetings WHERE tags != ''").all<{ tags: string }>();
+    const counts = new Map<string, number>();
+    for (const r of results) for (const t of splitTags(r.tags)) counts.set(t, (counts.get(t) ?? 0) + 1);
+    return json([...counts].map(([tag, count]) => ({ tag, count })).sort((x, y) => y.count - x.count || x.tag.localeCompare(y.tag)));
+  }
+
+  if (path === '/api/tasks' && method === 'GET') {
+    const { results } = await env.DB.prepare(
+      'SELECT id, title, notes, done, COALESCE(updated_at, created_at) AS at FROM meetings ORDER BY pinned DESC, at DESC LIMIT 200',
+    ).all<Row & { at: number }>();
+    return json(
+      results
+        .map((r) => ({ id: r.id, title: r.title, at: r.at, tasks: tasksFor(r.notes, r.done) }))
+        .filter((g) => g.tasks.length > 0),
+    );
+  }
+
+  if (path === '/api/export' && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT * FROM meetings ORDER BY created_at DESC').all<Row>();
+    const body = JSON.stringify(
+      {
+        app: 'tiger-note-taker',
+        exported_at: new Date().toISOString(),
+        meetings: results.map((r) => ({
+          id: r.id, title: r.title, created_at: r.created_at, updated_at: r.updated_at, pinned: !!r.pinned,
+          tags: splitTags(r.tags), notes: r.notes, transcript: r.transcript, tasks: tasksFor(r.notes, r.done),
+        })),
+      },
+      null,
+      2,
+    );
+    return new Response(body, {
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'content-disposition': 'attachment; filename="tiger-note-taker-backup.json"',
+      },
+    });
+  }
+
+  const action = path.match(/^\/api\/meetings\/([\w-]+)\/(ask|regenerate|continue|tasks)$/);
   if (action && method === 'POST') {
-    const row = await env.DB.prepare('SELECT transcript, notes FROM meetings WHERE id = ?')
+    const row = await env.DB.prepare('SELECT transcript, notes, done FROM meetings WHERE id = ?')
       .bind(action[1])
-      .first<{ transcript: string; notes: string }>();
+      .first<{ transcript: string; notes: string; done: string }>();
     if (!row) return fail(404, 'Meeting not found.');
     const body = (await request.json().catch(() => ({}))) as {
       question?: string;
+      text?: string;
+      done?: boolean;
       style?: string;
       transcript?: string;
       mode?: string;
       when?: string;
     };
+
+    if (action[2] === 'tasks') {
+      const text = body.text?.trim();
+      if (!text || typeof body.done !== 'boolean') return fail(400, 'Task text and done are required.');
+      if (!extractTasks(row.notes).includes(text)) return fail(404, 'That action item is no longer in the notes.');
+      const done = parseDone(row.done).filter((t) => t !== text);
+      if (body.done) done.push(text);
+      await env.DB.prepare('UPDATE meetings SET done = ? WHERE id = ?').bind(JSON.stringify(done), action[1]).run();
+      return json({ tasks: tasksFor(row.notes, JSON.stringify(done)) });
+    }
 
     if (action[2] === 'continue') {
       const added = body.transcript?.trim().slice(0, MAX_ADDED_CHARS);
@@ -275,15 +385,27 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (match) {
     const id = match[1];
     if (method === 'GET') {
-      const row = await env.DB.prepare('SELECT * FROM meetings WHERE id = ?').bind(id).first();
-      return row ? json(row) : fail(404, 'Meeting not found.');
+      const row = await env.DB.prepare('SELECT * FROM meetings WHERE id = ?').bind(id).first<Row>();
+      if (!row) return fail(404, 'Meeting not found.');
+      const { done, ...rest } = row;
+      return json({ ...rest, pinned: !!row.pinned, tags: splitTags(row.tags), tasks: tasksFor(row.notes, done) });
     }
     if (method === 'PATCH') {
-      const body = (await request.json().catch(() => null)) as { title?: string } | null;
-      const title = body?.title?.trim().slice(0, 80);
-      if (!title) return fail(400, 'Title is required.');
-      await env.DB.prepare('UPDATE meetings SET title = ? WHERE id = ?').bind(title, id).run();
-      return json({ title });
+      const body = (await request.json().catch(() => null)) as { title?: string; pinned?: boolean; tags?: unknown } | null;
+      const sets: string[] = [];
+      const values: (string | number)[] = [];
+      if (body?.title !== undefined) {
+        const title = body.title.trim().slice(0, 80);
+        if (!title) return fail(400, 'Title cannot be empty.');
+        sets.push('title = ?'); values.push(title);
+      }
+      if (typeof body?.pinned === 'boolean') { sets.push('pinned = ?'); values.push(body.pinned ? 1 : 0); }
+      if (body?.tags !== undefined) { sets.push('tags = ?'); values.push(cleanTags(body.tags).join(',')); }
+      if (!sets.length) return fail(400, 'Nothing to update.');
+      await env.DB.prepare(`UPDATE meetings SET ${sets.join(', ')} WHERE id = ?`).bind(...values, id).run();
+      const saved = await env.DB.prepare('SELECT title, pinned, tags FROM meetings WHERE id = ?').bind(id).first<Row>();
+      if (!saved) return fail(404, 'Meeting not found.');
+      return json({ title: saved.title, pinned: !!saved.pinned, tags: splitTags(saved.tags) });
     }
     if (method === 'DELETE') {
       await env.DB.prepare('DELETE FROM meetings WHERE id = ?').bind(id).run();

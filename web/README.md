@@ -40,6 +40,19 @@ always go to Cloudflare, even in local dev, so you need to be logged in.
 - There is **no login**. Anyone with the URL can read and delete meetings. Put the
   Worker behind Cloudflare Access before sharing the URL.
 
+## Features
+
+- Record in the browser or the Android app, or upload audio. Transcript and notes in four styles.
+- Continue a meeting later: new audio is appended, with an update section or fully rewritten notes.
+- Pin meetings, tag them, and filter by tag. Sort by newest, oldest or size.
+- Action items are pulled from the notes into a checklist per meeting, plus a Tasks page across all meetings.
+- Ask questions about a meeting, rewrite its notes, share to WhatsApp, export Markdown or print to PDF.
+- Backup everything as one JSON file from the System page (`GET /api/export`).
+- Two themes: Print (light) and Terminal (dark), or follow the device.
+
+Database migrations are in `migrations/`. `0002` and `0003` add the `updated_at`, `pinned`, `tags` and `done` columns;
+apply new ones with `npx wrangler d1 migrations apply yogurt --remote`.
+
 ## Changing the interface
 
 The screens live in `ui/src`. After editing, rebuild and commit the result:
@@ -50,5 +63,5 @@ npm install
 npm run build        # writes the site into ../public
 ```
 
-`public/` is generated; edit `ui/` instead. Colors come from the "Moonlight blue" tokens in
-`ui/src/styles.css`, and the light/dark/system switch is on the Settings page.
+`public/` is generated; edit `ui/` instead. Colors and type come from the tokens in
+`ui/src/styles.css` (industrial brutalism: square corners, hard borders, Archivo Black and JetBrains Mono), and the theme switch is on the System page.

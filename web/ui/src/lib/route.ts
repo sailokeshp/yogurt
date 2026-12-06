@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'home' }
   | { name: 'new' }
+  | { name: 'tasks' }
   | { name: 'settings' }
   | { name: 'meeting'; id: string }
   | { name: 'add'; id: string };
@@ -14,6 +15,7 @@ export function parse(hash: string): Route {
   m = h.match(/^#\/m\/([\w-]+)$/);
   if (m) return { name: 'meeting', id: m[1] };
   if (h === '#/new') return { name: 'new' };
+  if (h === '#/tasks') return { name: 'tasks' };
   if (h === '#/settings') return { name: 'settings' };
   return { name: 'home' };
 }

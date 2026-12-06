@@ -5,15 +5,8 @@ export function StylePicker({
   label, value, onChange, isDisabled, className,
 }: { label: string; value: Style; onChange: (s: Style) => void; isDisabled?: boolean; className?: string }) {
   return (
-    <Select
-      className={className}
-      fullWidth
-      isDisabled={isDisabled}
-      value={value}
-      onChange={(k) => k && onChange(k as Style)}
-      aria-label={label}
-    >
-      <Label>{label}</Label>
+    <Select className={className} fullWidth isDisabled={isDisabled} value={value} onChange={(k) => k && onChange(k as Style)} aria-label={label}>
+      <Label className="micro mb-1 block font-bold">{label}</Label>
       <Select.Trigger>
         <Select.Value />
         <Select.Indicator />
@@ -22,7 +15,7 @@ export function StylePicker({
         <ListBox>
           {STYLE_OPTIONS.map((o) => (
             <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-              {o.label} <span className="text-muted">· {o.hint}</span>
+              <span className="font-bold uppercase">{o.label}</span> <span className="text-muted">/ {o.hint}</span>
               <ListBox.ItemIndicator />
             </ListBox.Item>
           ))}
