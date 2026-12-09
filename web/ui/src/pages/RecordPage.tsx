@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Label, ListBox, Select, Spinner } from '@heroui/react';
 import { FileArrowUp, Microphone, Pause, Play, StopFill } from '@gravity-ui/icons';
 import { api, type ContinueMode, type Style } from '../lib/api';
+import type { AudioSource } from '../lib/recorder';
 import { recorder } from '../lib/recorder';
 import { useRecorder } from '../lib/useRecorder';
 import { fmtClock } from '../lib/format';
@@ -13,6 +14,14 @@ export function RecordPage({ continueId }: { continueId?: string }) {
   const [style, setStyle] = useState<Style>('standard');
   const [mode, setMode] = useState<ContinueMode>('append');
   const [title, setTitle] = useState<string | null>(null);
+  const canMeeting = recorder.canCaptureMeetingAudio;
+  const [source, setSource] = useState<AudioSource>(() => {
+    try { return localStorage.getItem('source') === 'meeting' ? 'meeting' : 'mic'; } catch { return 'mic'; }
+  });
+  const pickSource = (v: AudioSource) => {
+    setSource(v);
+    try { localStorage.setItem('source', v); } catch { /* storage may be blocked */ }
+  };
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -25,7 +34,7 @@ export function RecordPage({ continueId }: { continueId?: string }) {
 
   const active = rec.status === 'recording' || rec.status === 'paused';
   const busy = active || rec.status === 'processing';
-  const opts = { style, continueId, mode: continueId ? mode : undefined };
+  const opts = { style, continueId, mode: continueId ? mode : undefined, source: canMeeting ? source : 'mic' as AudioSource };
 
   const message =
     rec.status === 'recording' ? (rec.engine === 'android' ? 'Recording. You can lock the screen or switch apps.' : 'Recording. Keep this screen open.')
@@ -110,6 +119,25 @@ export function RecordPage({ continueId }: { continueId?: string }) {
                 </ListBox>
               </Select.Popover>
             </Select>
+          )}
+          {canMeeting && (
+            <div>
+              <Select fullWidth isDisabled={busy} value={source} onChange={(k) => k && pickSource(k as AudioSource)} aria-label="Audio source">
+                <Label className="mb-1 block text-sm font-semibold">Audio source</Label>
+                <Select.Trigger><Select.Value /><Select.Indicator /></Select.Trigger>
+                <Select.Popover>
+                  <ListBox>
+                    <ListBox.Item id="mic" textValue="Microphone only"><span className="font-semibold">Microphone only</span> <span className="text-muted">· just your voice</span><ListBox.ItemIndicator /></ListBox.Item>
+                    <ListBox.Item id="meeting" textValue="Microphone and meeting audio"><span className="font-semibold">Mic + meeting audio</span> <span className="text-muted">· works with headphones</span><ListBox.ItemIndicator /></ListBox.Item>
+                  </ListBox>
+                </Select.Popover>
+              </Select>
+              {source === 'meeting' && (
+                <p className="mt-2 rounded-2xl bg-accent/10 px-4 py-3 text-sm leading-relaxed">
+                  When you press start, choose <b>the meeting’s browser tab</b> and tick <b>Share tab audio</b>. For the Teams or Zoom desktop app on Windows, choose <b>Entire screen</b> and tick <b>Share system audio</b>. Only the sound is used. The picture is never recorded or uploaded.
+                </p>
+              )}
+            </div>
           )}
           <StylePicker label="Notes style" value={style} onChange={setStyle} isDisabled={busy} />
           <div className="flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-[var(--line)]" /> or <span className="h-px flex-1 bg-[var(--line)]" /></div>

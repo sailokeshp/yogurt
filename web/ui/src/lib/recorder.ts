@@ -15,8 +15,12 @@ export interface RecSnapshot {
   warning: string | null;
 }
 
+export type AudioSource = 'mic' | 'meeting';
+
 export interface StartOptions {
   style: Style;
+  /** 'meeting' also captures the audio playing on the computer (the other people on the call). */
+  source?: AudioSource;
   continueId?: string;
   mode?: ContinueMode;
 }
@@ -45,6 +49,8 @@ class Recorder {
 
   // Browser recorder
   private stream?: MediaStream;
+  private sources: MediaStream[] = []; // the real inputs behind `stream` (mic, shared tab or screen)
+  private mixCtx?: AudioContext;
   private rec?: MediaRecorder;
   private segTimer?: number;
   private tick?: number;
@@ -67,6 +73,15 @@ class Recorder {
   private set(patch: Partial<RecSnapshot>) {
     this.snap = { ...this.snap, ...patch };
     this.listeners.forEach((l) => l());
+  }
+
+  /** Desktop browsers can capture a tab's or the system's audio; phones and the Android app cannot. */
+  get canCaptureMeetingAudio() {
+    return (
+      typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
+      !inAndroidApp() &&
+      !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    );
   }
 
   get canRecordInBrowser() {
@@ -190,9 +205,10 @@ class Recorder {
   private async startWeb(opts: StartOptions) {
     if (!this.canRecordInBrowser) return this.fail('Recording is not supported in this browser. Upload a file instead.');
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      return this.fail('Microphone access was blocked. Allow it in your browser settings.');
+      this.stream = await this.acquireStream(opts.source ?? 'mic');
+    } catch (e) {
+      this.releaseAudio();
+      return this.fail((e as Error).message);
     }
     this.opts = opts;
     this.parts = [];
@@ -209,6 +225,59 @@ class Recorder {
       }
     }, 250);
     this.startSegment();
+  }
+
+  // With headphones on, the microphone only hears you. To record the other people, we also capture
+  // the shared tab's (or the system's) audio and mix it with the microphone into one stream.
+  private async acquireStream(source: AudioSource): Promise<MediaStream> {
+    let mic: MediaStream;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      throw new Error('Microphone access was blocked. Allow it in your browser settings.');
+    }
+    this.sources = [mic];
+    if (source === 'mic') return mic;
+
+    let display: MediaStream;
+    try {
+      // Video is required by browsers, so ask for the cheapest possible picture and ignore it.
+      display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1, width: 320, height: 180 }, audio: true });
+    } catch {
+      throw new Error('Sharing was cancelled. To capture the meeting, share its tab and tick “Share tab audio”.');
+    }
+    this.sources = [mic, display];
+    const audio = display.getAudioTracks();
+    if (!audio.length) {
+      throw new Error('No meeting audio was shared. Pick the meeting’s browser tab (or, on Windows, Entire screen) and tick “Share tab audio” or “Share system audio”.');
+    }
+
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    await ctx.resume();
+    const out = ctx.createMediaStreamDestination();
+    ctx.createMediaStreamSource(mic).connect(out);
+    ctx.createMediaStreamSource(new MediaStream(audio)).connect(out);
+    this.mixCtx = ctx;
+
+    // If the person clicks the browser's "Stop sharing" button, finish up with what we have.
+    const onEnded = () => {
+      if (this.snap.status === 'recording' || this.snap.status === 'paused') {
+        this.set({ note: 'Sharing stopped, so the recording was finished.' });
+        void this.stop();
+      }
+    };
+    display.getTracks().forEach((t) => t.addEventListener('ended', onEnded, { once: true }));
+    return out.stream;
+  }
+
+  private releaseAudio() {
+    this.sources.forEach((src) => src.getTracks().forEach((t) => t.stop()));
+    this.sources = [];
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = undefined;
+    this.mixCtx?.close().catch(() => {});
+    this.mixCtx = undefined;
   }
 
   private startSegment() {
@@ -273,8 +342,7 @@ class Recorder {
         rec.stop();
       });
     }
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.stream = undefined;
+    this.releaseAudio();
     try { await this.wakeLock?.release(); } catch { /* ignore */ }
     try {
       await this.queue;
